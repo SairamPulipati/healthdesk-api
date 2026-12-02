@@ -28,6 +28,22 @@ Dedicated portals and operational dashboards across 5 distinct healthcare roles:
 
 ---
 
+## 🏗️ Enterprise Architecture & Production Highlights
+
+1. **Conflict-Free Appointment Booking (InnoDB Pessimistic Row Locking):**
+   * Atomic booking inside `DB::transaction(..., 3)` with `->lockForUpdate()` (`SELECT ... FOR UPDATE`) backed by a composite index on `(doctor_id, appointment_time, status)` to prevent double-booking under concurrent requests.
+   * Clean `409 Conflict` JSON responses via `SlotAlreadyBookedException`, FormRequest validation (`StoreAppointmentRequest`), `AppointmentResource`, and non-blocking email dispatch outside the DB transaction.
+2. **Async Bulk Encounter CSV Export (Queued Jobs + PHP Generators):**
+   * `ExportEncountersCsvJob` (`ShouldQueue`, `$tries = 3`, `$backoff = [10, 30, 60]`) streams 250,000+ rows using a single `leftJoin` query and Eloquent `->cursor()` (unbuffered PHP Generator) + `fputcsv()` with query logging disabled to keep memory flat (~15 MB).
+   * Non-blocking `202 Accepted` dispatch (`POST /api/exports/encounters`), status polling (`GET /api/exports/{exportJob}`), and authorized file download (`GET /api/exports/{exportJob}/download`).
+3. **Tamper-Evident HIPAA Clinical Audit Trail (Observers + Cursor Pagination):**
+   * `ClinicalAuditObserver` attached to `Patient` and `Encounter` logs `created`, diff-only `updated` (`getDirty()` vs `getOriginal()`, ignoring `updated_at`), and `deleted` events into an immutable `audit_logs` table with sensitive fields (`password`, `remember_token`, `ssn`, `national_id`) automatically redacted.
+   * Admin-only `GET /api/audit-logs` endpoint powered by `cursorPaginate(25)` for constant-time pagination across millions of audit records.
+4. **AI Clinical Note Summarizer (Google Gemini + PII Redaction + Strict JSON):**
+   * `ClinicalNoteSummarizerService` masks SSNs, phone numbers, and emails via `redactPii()` before calling Gemini (`responseMimeType: application/json` + strict schema enforcement), with `timeout(15)`, `retry(2, 500)`, `throttle:20,1`, and `502 Bad Gateway` handling via `AiSummarizationException`.
+
+---
+
 ## 🚀 Quick Setup & Installation
 
 ### 1. Clone the repository

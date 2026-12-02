@@ -3,6 +3,7 @@
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\AuditLogController;
+use App\Http\Controllers\EncounterSummaryController;
 use App\Http\Controllers\ExportController;
 use App\Http\Controllers\RoleDashboardController;
 use App\Models\User;
@@ -90,4 +91,8 @@ Route::middleware('auth:sanctum')->group(function () {
 
     // HIPAA Clinical Audit Trail (Admin Only, Cursor Paginated)
     Route::get('/audit-logs', [AuditLogController::class, 'index']);
+
+    // AI Clinical Note Summarizer (PII-Redacted Gemini JSON)
+    Route::post('/encounters/summarize', [EncounterSummaryController::class, 'summarize'])
+        ->middleware('throttle:20,1');
 });
