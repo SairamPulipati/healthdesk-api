@@ -17,7 +17,7 @@ class EncounterSummaryTest extends TestCase
     public function test_summarizes_clinical_notes_and_redacts_pii_before_outbound_request(): void
     {
         Config::set('services.gemini.key', 'fake-gemini-key');
-        Config::set('services.gemini.model', 'gemini-2.5-flash');
+        Config::set('services.gemini.model', 'gemini-3.5-flash-lite');
 
         $expectedSummary = [
             'chief_complaint' => 'Persistent dry cough and mild fever for 3 days.',
@@ -59,7 +59,7 @@ class EncounterSummaryTest extends TestCase
         Http::assertSent(function (Request $request): bool {
             $body = json_encode($request->data());
 
-            return str_contains($request->url(), 'gemini-2.5-flash:generateContent')
+            return str_contains($request->url(), 'gemini-3.5-flash-lite:generateContent')
                 && ! str_contains($body, '123-45-6789')
                 && ! str_contains($body, '555-123-4567')
                 && ! str_contains($body, 'john.doe@example.com')

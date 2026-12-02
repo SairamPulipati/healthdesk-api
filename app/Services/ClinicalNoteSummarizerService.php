@@ -54,7 +54,7 @@ class ClinicalNoteSummarizerService
             throw new AiSummarizationException('Gemini API key is not configured.');
         }
 
-        $model = (string) config('services.gemini.model', 'gemini-2.5-flash');
+        $model = (string) config('services.gemini.model', 'gemini-3.5-flash-lite');
         $endpoint = sprintf(self::ENDPOINT_TEMPLATE, $model);
         $sanitizedNotes = $this->redactPii($soapNotes);
 
