@@ -2,6 +2,9 @@
 
 namespace App\Providers;
 
+use App\Models\Encounter;
+use App\Models\Patient;
+use App\Observers\ClinicalAuditObserver;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -19,6 +22,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        //
+        Patient::observe(ClinicalAuditObserver::class);
+        Encounter::observe(ClinicalAuditObserver::class);
     }
 }

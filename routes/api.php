@@ -2,6 +2,7 @@
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\AuditLogController;
 use App\Http\Controllers\ExportController;
 use App\Http\Controllers\RoleDashboardController;
 use App\Models\User;
@@ -86,4 +87,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/exports/{exportJob}', [ExportController::class, 'show']);
     Route::get('/exports/{exportJob}/download', [ExportController::class, 'download'])
         ->name('api.exports.download');
+
+    // HIPAA Clinical Audit Trail (Admin Only, Cursor Paginated)
+    Route::get('/audit-logs', [AuditLogController::class, 'index']);
 });
