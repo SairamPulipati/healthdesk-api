@@ -7,6 +7,9 @@ use App\Models\Patient;
 use App\Models\Appointment;
 use App\Models\Encounter;
 use App\Models\Prescription;
+use App\Http\Requests\StoreAppointmentRequest;
+use App\Http\Resources\AppointmentResource;
+use App\Services\AppointmentBookingService;
 use App\Mail\AppointmentNotificationMail;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Mail;
@@ -206,42 +209,19 @@ class RoleDashboardController extends Controller
     }
 
     /**
-     * Book Appointment with Conflict-Check Guard
+     * Book Appointment with Conflict-Check Guard & InnoDB Row Locking
      */
-    public function bookAppointment(Request $request)
-    {
-        $validated = $request->validate([
-            'patient_id' => 'required|exists:patients,id',
-            'doctor_id' => 'required|exists:users,id',
-            'appointment_time' => 'required|date|after:now',
-            'chief_complaint' => 'nullable|string|max:1000',
-            'copay_collected' => 'nullable|numeric|min:0',
-        ]);
+    public function bookAppointment(
+        StoreAppointmentRequest $request,
+        AppointmentBookingService $bookingService
+    ) {
+        $appointment = $bookingService->book($request->validated());
 
-        // CONFLICT GUARD: Check if Doctor is already booked within 30 minutes of this slot
-        $slotTime = Carbon::parse($validated['appointment_time']);
-        $conflictStart = $slotTime->copy()->subMinutes(29);
-        $conflictEnd = $slotTime->copy()->addMinutes(29);
-
-        $conflictExists = Appointment::where('doctor_id', $validated['doctor_id'])
-            ->whereNotIn('status', ['cancelled', 'completed'])
-            ->whereBetween('appointment_time', [$conflictStart, $conflictEnd])
-            ->exists();
-
-        if ($conflictExists) {
-            $doctor = User::find($validated['doctor_id']);
-            return back()->with('error', "Scheduling Conflict: {$doctor->name} already has a consultation scheduled around {$slotTime->format('h:i A')}. Please choose another time slot.");
-        }
-
-        $appointment = Appointment::create($validated);
-
-        // Send Free Automated Email Notification
-        if ($appointment->patient->email) {
-            try {
-                Mail::to($appointment->patient->email)->send(
-                    new AppointmentNotificationMail($appointment, 'booked')
-                );
-            } catch (\Exception $e) {}
+        if ($request->expectsJson() || $request->is('api/*')) {
+            return (new AppointmentResource($appointment))
+                ->additional(['success' => true])
+                ->response()
+                ->setStatusCode(201);
         }
 
         return back()->with('success', "Appointment #{$appointment->id} scheduled successfully for {$appointment->patient->full_name}!");

@@ -2,6 +2,8 @@
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\ExportController;
+use App\Http\Controllers\RoleDashboardController;
 use App\Models\User;
 use App\Models\Patient;
 use App\Models\Appointment;
@@ -69,11 +71,19 @@ Route::middleware('auth:sanctum')->group(function () {
         ]);
     });
 
-    // Appointments Queue API
+    // Appointments Queue & Booking API
     Route::get('/appointments', function () {
         return response()->json([
             'success' => true,
             'data' => Appointment::with(['patient', 'doctor'])->latest()->get()
         ]);
     });
+
+    Route::post('/appointments', [RoleDashboardController::class, 'bookAppointment']);
+
+    // Async Bulk Export API
+    Route::post('/exports/encounters', [ExportController::class, 'exportEncounters']);
+    Route::get('/exports/{exportJob}', [ExportController::class, 'show']);
+    Route::get('/exports/{exportJob}/download', [ExportController::class, 'download'])
+        ->name('api.exports.download');
 });
